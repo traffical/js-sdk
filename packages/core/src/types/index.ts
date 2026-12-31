@@ -479,6 +479,17 @@ export interface DecisionMetadata {
    */
   filteredContext?: Context;
   /**
+   * Which fields of `filteredContext` make this a different decision, even if
+   * the unit gets the same allocation again: the fields logged by requested
+   * policies that decide with a probability, and the entity keys of requested
+   * per-entity policies. `filteredContext` itself also has the fields of
+   * policies in layers that were not requested.
+   *
+   * Only used to deduplicate decision events, never sent. Omitted if no
+   * requested policy is of that kind.
+   */
+  outcomeContextFields?: string[];
+  /**
    * The config bundle version the SDK evaluated against, captured at
    * decision time (bundle mode: the bundle's `version`; server mode: the
    * resolve response's `stateVersion`). Events built from this decision

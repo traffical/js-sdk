@@ -113,7 +113,7 @@ export interface TrafficalClientOptions extends CoreClientOptions {
   trackDecisions?: boolean;
   /**
    * Decision deduplication TTL in milliseconds (default: 1 hour).
-   * Same user+assignment combination won't be tracked again within this window.
+   * The same outcome for the same user won't be tracked again within this window.
    */
   decisionDeduplicationTtlMs?: number;
   /**
@@ -1094,8 +1094,8 @@ export class TrafficalClient<TEvents extends TrackEventMap = TrackEventMap> {
       return;
     }
 
-    // Hash assignments for deduplication
-    const hash = DecisionDeduplicator.hashAssignments(decision.assignments);
+    // Hash the outcome for deduplication
+    const hash = DecisionDeduplicator.hashDecision(decision);
 
     // Check deduplication
     if (!this._decisionDedup.checkAndMark(unitKey, hash)) {

@@ -74,6 +74,17 @@ function filterContext(
   return Object.keys(filtered).length > 0 ? filtered : undefined;
 }
 
+/**
+ * The context fields that make a decision of this policy a different one, even
+ * with the same allocation. See `DecisionMetadata.outcomeContextFields`.
+ */
+function getOutcomeContextFields(policy: BundlePolicy, hasProbability: boolean): string[] {
+  return [
+    ...(policy.entityConfig?.entityKeys ?? []),
+    ...(hasProbability ? (policy.contextLogging?.allowedFields ?? []) : []),
+  ];
+}
+
 // =============================================================================
 // Per-Entity Resolution Helpers
 // =============================================================================
@@ -296,6 +307,8 @@ interface ResolutionResult<T> {
   layers: LayerResolution[];
   /** Matched policies with context logging config */
   matchedPolicies: BundlePolicy[];
+  /** See `DecisionMetadata.outcomeContextFields` */
+  outcomeContextFields?: Set<string>;
 }
 
 /**
@@ -317,6 +330,7 @@ function resolveInternal<T extends Record<string, ParameterValue>>(
   const assignments = { ...defaults } as Record<string, ParameterValue>;
   const layers: LayerResolution[] = [];
   const matchedPolicies: BundlePolicy[] = [];
+  let outcomeContextFields: Set<string> | undefined;
 
   // If no bundle, return defaults with empty metadata
   if (!bundle) {
@@ -563,7 +577,7 @@ function resolveInternal<T extends Record<string, ParameterValue>>(
       }
     }
 
-    layers.push({
+    const resolution: LayerResolution = {
       layerId: layer.id,
       bucket,
       policyId: matchedPolicy?.id,
@@ -590,10 +604,25 @@ function resolveInternal<T extends Record<string, ParameterValue>>(
       // These are included in decision events and track-event attribution
       // but skipped by trackExposure() to avoid exposure inflation.
       ...(hasParams ? {} : { attributionOnly: true }),
-    });
+    };
+    layers.push(resolution);
+
+    const hasProbability = resolution.probability !== undefined;
+    if (hasParams && matchedPolicy && (hasProbability || matchedPolicy.entityConfig)) {
+      outcomeContextFields ??= new Set();
+      for (const field of getOutcomeContextFields(matchedPolicy, hasProbability)) {
+        outcomeContextFields.add(field);
+      }
+    }
   }
 
-  return { assignments: assignments as T, unitKeyValue: projectUnitKeyValue, layers, matchedPolicies };
+  return {
+    assignments: assignments as T,
+    unitKeyValue: projectUnitKeyValue,
+    layers,
+    matchedPolicies,
+    outcomeContextFields,
+  };
 }
 
 /**
@@ -639,12 +668,8 @@ export function decide<T extends Record<string, ParameterValue>>(
   defaults: T,
   options?: ResolveOptions
 ): DecisionResult {
-  const { assignments, unitKeyValue, layers, matchedPolicies } = resolveInternal(
-    bundle,
-    context,
-    defaults,
-    options
-  );
+  const { assignments, unitKeyValue, layers, matchedPolicies, outcomeContextFields } =
+    resolveInternal(bundle, context, defaults, options);
 
   // Filter context based on matched policies' contextLogging config
   const filteredContext = filterContext(context, matchedPolicies);
@@ -657,6 +682,7 @@ export function decide<T extends Record<string, ParameterValue>>(
       unitKeyValue,
       layers,
       filteredContext,
+      ...(outcomeContextFields ? { outcomeContextFields: [...outcomeContextFields] } : {}),
       // Snapshot the bundle version at decision time so events built later
       // stamp the version this decision was actually evaluated against.
       ...(bundle?.version ? { configVersion: bundle.version } : {}),

@@ -1,17 +1,18 @@
 /**
  * DecisionDeduplicator - Pure decision deduplication logic.
  *
- * Tracks which user+assignment combinations have been seen to avoid
+ * Tracks which decision outcomes have been seen for a unit to avoid
  * sending duplicate decision events. This enables efficient decision
  * tracking without overwhelming the event pipeline.
  *
  * Key differences from ExposureDeduplicator:
  * - Pure in-memory (no I/O, no storage dependency)
- * - Deduplicates on unitKey + assignment hash (not policy/allocation)
+ * - Deduplicates on unitKey + the whole outcome (values, policies and
+ *   allocations), not per policy
  * - Suitable for use in any JavaScript environment
  */
 
-import type { ParameterValue } from "../types/index.js";
+import type { DecisionMetadata, DecisionResult, ParameterValue } from "../types/index.js";
 
 const DEFAULT_TTL_MS = 3600_000; // 1 hour
 const DEFAULT_MAX_ENTRIES = 10_000;
@@ -32,6 +33,29 @@ export interface DecisionDeduplicatorOptions {
   maxEntries?: number;
 }
 
+/** Text that differs for different values. Never throws: the context can hold anything. */
+function describeValue(value: unknown): string {
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return typeof value === "bigint" ? `${value}n` : typeof value;
+  }
+}
+
+/** What the policies that decide by context saw, apart from the probability itself. */
+function describeContext(metadata: DecisionMetadata, hasProbability: boolean): string {
+  const context = metadata.filteredContext;
+  if (!context) return "";
+  // A decision that was resolved elsewhere may not say which fields count.
+  const fields =
+    metadata.outcomeContextFields ?? (hasProbability ? Object.keys(context) : []);
+  return [...fields]
+    .sort()
+    .filter((field) => context[field] !== undefined)
+    .map((field) => `${JSON.stringify(field)}:${describeValue(context[field])}`)
+    .join(",");
+}
+
 export class DecisionDeduplicator {
   private _seen = new Map<string, number>(); // key -> timestamp
   private readonly _ttlMs: number;
@@ -44,8 +68,45 @@ export class DecisionDeduplicator {
   }
 
   /**
+   * Generate a stable hash for the outcome of a decision: the values, and which
+   * policy and allocation they came from. Used to create a deduplication key.
+   *
+   * The values alone are not enough. A control group usually has the values
+   * that applied before the experiment, so its first decision would look like a
+   * repeat and never be sent, while the other groups are counted.
+   *
+   * For a policy that decides with a probability, the probability and the
+   * context it logs are part of the outcome, because that is what it learns
+   * from. Layers that were not requested are not: the decision is not about them.
+   */
+  static hashDecision(decision: DecisionResult): string {
+    const values = DecisionDeduplicator.hashAssignments(decision.assignments);
+    const layers = (decision.metadata.layers ?? []).filter(
+      (layer) => layer.policyId && !layer.attributionOnly
+    );
+    if (layers.length === 0) return values;
+
+    const allocations = layers
+      .map((layer) =>
+        JSON.stringify([
+          layer.layerId,
+          // Only set if the layer has a unit of its own.
+          layer.unitKeyValue,
+          layer.policyId,
+          layer.allocationKey ?? layer.allocationName,
+          layer.probability,
+          layer.modelVersion,
+        ])
+      )
+      .sort();
+    const hasProbability = layers.some((layer) => layer.probability !== undefined);
+    return [values, ...allocations, describeContext(decision.metadata, hasProbability)].join("\n");
+  }
+
+  /**
    * Generate a stable hash for assignment values.
-   * Used to create a deduplication key from assignments.
+   *
+   * This does not identify a decision, see {@link DecisionDeduplicator.hashDecision}.
    */
   static hashAssignments(assignments: Record<string, ParameterValue>): string {
     // Sort keys for deterministic ordering
@@ -63,10 +124,10 @@ export class DecisionDeduplicator {
   }
 
   /**
-   * Create a deduplication key from unitKey and assignment hash.
+   * Create a deduplication key from unitKey and decision hash.
    */
-  static createKey(unitKey: string, assignmentHash: string): string {
-    return `${unitKey}:${assignmentHash}`;
+  static createKey(unitKey: string, decisionHash: string): string {
+    return `${unitKey}:${decisionHash}`;
   }
 
   /**
@@ -74,11 +135,11 @@ export class DecisionDeduplicator {
    * If new, marks it as seen.
    *
    * @param unitKey - The unit key (user identifier)
-   * @param assignmentHash - Hash of the assignments (from hashAssignments)
+   * @param decisionHash - Hash of the outcome (from hashDecision)
    * @returns true if this is a new decision, false if duplicate
    */
-  checkAndMark(unitKey: string, assignmentHash: string): boolean {
-    const key = DecisionDeduplicator.createKey(unitKey, assignmentHash);
+  checkAndMark(unitKey: string, decisionHash: string): boolean {
+    const key = DecisionDeduplicator.createKey(unitKey, decisionHash);
     const now = Date.now();
     const lastSeen = this._seen.get(key);
 
@@ -99,8 +160,8 @@ export class DecisionDeduplicator {
   /**
    * Check if a decision would be considered new (without marking it).
    */
-  wouldBeNew(unitKey: string, assignmentHash: string): boolean {
-    const key = DecisionDeduplicator.createKey(unitKey, assignmentHash);
+  wouldBeNew(unitKey: string, decisionHash: string): boolean {
+    const key = DecisionDeduplicator.createKey(unitKey, decisionHash);
     const now = Date.now();
     const lastSeen = this._seen.get(key);
 

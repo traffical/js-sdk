@@ -1,5 +1,14 @@
 # @traffical/openfeature-server
 
+## 0.2.9
+
+### Patch Changes
+
+- Updated dependencies [8046561]
+  - @traffical/core@0.12.3
+  - @traffical/node@0.12.4
+  - @traffical/openfeature-core@0.2.9
+
 ## 0.2.8
 
 ### Patch Changes

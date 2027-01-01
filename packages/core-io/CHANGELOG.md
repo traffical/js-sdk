@@ -1,5 +1,12 @@
 # @traffical/core-io
 
+## 0.7.4
+
+### Patch Changes
+
+- Updated dependencies [8046561]
+  - @traffical/core@0.12.3
+
 ## 0.7.3
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@traffical/openfeature-web",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "description": "OpenFeature web (static-context) provider backed by the Traffical browser SDK",
   "type": "module",
   "main": "./dist/index.js",
@@ -23,9 +23,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@traffical/core": "0.12.2",
-    "@traffical/openfeature-core": "0.2.8",
-    "@traffical/js-client": "0.19.1"
+    "@traffical/core": "0.12.3",
+    "@traffical/openfeature-core": "0.2.9",
+    "@traffical/js-client": "0.19.2"
   },
   "peerDependencies": {
     "@openfeature/web-sdk": "^1.9.0"

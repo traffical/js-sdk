@@ -1,5 +1,13 @@
 # @traffical/react
 
+## 0.6.9
+
+### Patch Changes
+
+- Updated dependencies [8046561]
+  - @traffical/core@0.12.3
+  - @traffical/js-client@0.19.2
+
 ## 0.6.8
 
 ### Patch Changes

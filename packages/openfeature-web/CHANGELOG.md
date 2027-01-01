@@ -1,5 +1,14 @@
 # @traffical/openfeature-web
 
+## 0.2.9
+
+### Patch Changes
+
+- Updated dependencies [8046561]
+  - @traffical/core@0.12.3
+  - @traffical/js-client@0.19.2
+  - @traffical/openfeature-core@0.2.9
+
 ## 0.2.8
 
 ### Patch Changes

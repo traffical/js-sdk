@@ -1,5 +1,14 @@
 # @traffical/svelte
 
+## 0.7.7
+
+### Patch Changes
+
+- Updated dependencies [8046561]
+  - @traffical/core@0.12.3
+  - @traffical/js-client@0.19.2
+  - @traffical/node@0.12.4
+
 ## 0.7.6
 
 ### Patch Changes

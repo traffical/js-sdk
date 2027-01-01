@@ -198,7 +198,7 @@ export interface TrafficalClientOptions {
   trackDecisions?: boolean;
   /**
    * Decision deduplication TTL in milliseconds (default: 1 hour).
-   * Same user+assignment combination won't be tracked again within this window.
+   * The same outcome for the same user won't be tracked again within this window.
    */
   decisionDeduplicationTtlMs?: number;
   /** Plugins to register on init */

@@ -7,12 +7,12 @@
  * - Debugging: understanding why specific values were computed
  * - Audit trail: tracking all decisions made by the SDK
  *
- * Decision events are deduplicated: the same user seeing the same assignment
- * will only trigger one event within the deduplication TTL.
+ * Decision events are deduplicated: the same user getting the same values from
+ * the same allocations will only trigger one event within the deduplication TTL.
  */
 
 import type { TrafficalPlugin } from "./types.js";
-import type { DecisionResult, DecisionEvent, ParameterValue } from "@traffical/core";
+import type { DecisionResult, DecisionEvent } from "@traffical/core";
 import { DecisionDeduplicator } from "@traffical/core";
 import { SDK_VERSION } from "../version.js";
 
@@ -30,7 +30,7 @@ export interface DecisionTrackingPluginOptions {
 
   /**
    * Time-to-live for deduplication in milliseconds.
-   * Same user+assignment combination won't be tracked again within this window.
+   * The same outcome for the same user won't be tracked again within this window.
    * Default: 1 hour (3600000 ms)
    */
   deduplicationTtlMs?: number;
@@ -103,10 +103,8 @@ export function createDecisionTrackingPlugin(
         return;
       }
 
-      // Hash assignments for deduplication
-      const hash = DecisionDeduplicator.hashAssignments(
-        decision.assignments as Record<string, ParameterValue>
-      );
+      // Hash the outcome for deduplication
+      const hash = DecisionDeduplicator.hashDecision(decision);
 
       // Check deduplication
       if (!dedup.checkAndMark(unitKey, hash)) {

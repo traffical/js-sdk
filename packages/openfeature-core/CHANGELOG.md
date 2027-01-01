@@ -1,5 +1,12 @@
 # @traffical/openfeature-core
 
+## 0.2.9
+
+### Patch Changes
+
+- Updated dependencies [8046561]
+  - @traffical/core@0.12.3
+
 ## 0.2.8
 
 ### Patch Changes

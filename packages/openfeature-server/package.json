@@ -1,6 +1,6 @@
 {
   "name": "@traffical/openfeature-server",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "description": "OpenFeature server (dynamic-context) provider backed by the Traffical Node SDK",
   "type": "module",
   "main": "./dist/index.js",
@@ -23,9 +23,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@traffical/core": "0.12.2",
-    "@traffical/openfeature-core": "0.2.8",
-    "@traffical/node": "0.12.3"
+    "@traffical/core": "0.12.3",
+    "@traffical/openfeature-core": "0.2.9",
+    "@traffical/node": "0.12.4"
   },
   "peerDependencies": {
     "@openfeature/server-sdk": "^1.22.0"

@@ -1,5 +1,13 @@
 # @traffical/react-native
 
+## 0.9.2
+
+### Patch Changes
+
+- Updated dependencies [8046561]
+  - @traffical/core@0.12.3
+  - @traffical/js-client@0.19.2
+
 ## 0.9.1
 
 ### Patch Changes

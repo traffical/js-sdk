@@ -1,6 +1,6 @@
 {
   "name": "@traffical/react",
-  "version": "0.6.8",
+  "version": "0.6.9",
   "description": "Traffical SDK for React - Provider and hooks for parameter resolution",
   "type": "module",
   "main": "./dist/index.js",
@@ -22,8 +22,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@traffical/core": "0.12.2",
-    "@traffical/js-client": "0.19.1"
+    "@traffical/core": "0.12.3",
+    "@traffical/js-client": "0.19.2"
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "^15",
